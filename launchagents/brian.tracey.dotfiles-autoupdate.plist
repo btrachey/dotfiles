@@ -4,6 +4,11 @@
   <dict>
     <key>Label</key>
     <string>brian.tracey.dotfiles-autoupdate</string>
+    <key>EnvironmentVariables</key>
+    <dict>
+      <key>PATH</key>
+      <string>/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+    </dict>
     <key>ProgramArguments</key>
         <array>
             <string>/bin/zsh</string>

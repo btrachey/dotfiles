@@ -11,7 +11,6 @@ links=(
   [root/zsh_input_opts]="$HOME/.zsh_input_opts"
   [root/zsh_opts]="$HOME/.zsh_opts"
   [root/zshrc]="$HOME/.zshrc"
-  [root/mailcap]="$HOME/.mailcap"
   [sbt]="$HOME/.sbt"
   [ssh/config]="$HOME/.ssh/config"
   [zshfn]="$HOME/.zshfn" 
@@ -21,9 +20,15 @@ links=(
 )
 
 for k v in ${(kv)links}; do
-  if ! [ -d $(dirname $v) ]; then
-    mkdir -p $(dirname $v)
+  if ! [ -d "$(dirname "$v")" ]; then
+    mkdir -p "$(dirname "$v")"
   fi
-  rm -rf "$v"
+  # only ever replace an existing symlink; never clobber real files/dirs
+  if [[ -L "$v" ]]; then
+    rm "$v"
+  elif [[ -e "$v" ]]; then
+    echo "refusing to clobber real file: $v" >&2
+    continue
+  fi
   ln -svw "$dots_dir/$k" "$v"
 done

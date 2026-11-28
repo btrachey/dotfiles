@@ -1,16 +1,8 @@
 return {
   "wojciech-kulik/xcodebuild.nvim",
   dependencies = {
-    -- Uncomment a picker that you want to use, snacks.nvim might be additionally
-    -- useful to show previews and failing snapshots.
-
-    -- You must select at least one:
-    -- "nvim-telescope/telescope.nvim",
-    -- "ibhagwan/fzf-lua",
     "folke/snacks.nvim", -- (optional) to show previews
-
     "MunifTanjim/nui.nvim",
-    "stevearc/oil.nvim", -- (optional) to manage project files
   },
   config = function()
     require("xcodebuild.integrations.dap").setup()

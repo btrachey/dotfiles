@@ -132,13 +132,6 @@ return {
     config = true,
   },
 
-  -- handles pairs of brackets and creating space between them when doing carriage return
-  -- {
-  --   "windwp/nvim-autopairs",
-  --   event = "InsertEnter",
-  --   config = true,
-  -- },
-
   -- lsp status progress handler https://github.com/j-hui/fidget.nvim
   {
     "j-hui/fidget.nvim",

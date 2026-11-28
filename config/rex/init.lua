@@ -293,11 +293,17 @@ rex.bind("ctrl+b>.", "session.rename")
 -- matches, ctrl+b>q recalls the last extraction's list. Keys chosen to
 -- avoid the resize mode on ctrl+b>r.
 --
--- Installed as a git clone (Rex has no plugin manager yet):
---   git clone https://github.com/btrachey/rex-replay ~/.config/rex/plugins/rex-replay
+-- Stored the way lazy stores neovim plugins: the source lives OUTSIDE the
+-- config repo, under the XDG data dir, and this file only points at it --
+-- so the plugin never has to become a submodule of the dotfiles repo (lazy
+-- keeps plugin source out of ~/.config/nvim the same way, cloning it into
+-- ~/.local/share/nvim/lazy). Rex has no plugin manager yet, so the clone is
+-- manual (setup.sh does it on a fresh machine, mirroring `mise install` /
+-- `brew bundle install`):
+--   git clone https://github.com/btrachey/rex-replay ~/.local/share/rex/plugins/rex-replay
 -- If the clone is missing on a fresh machine, the plugin is skipped with a
 -- log line instead of failing the whole config load.
-local replay_path = (os.getenv('XDG_CONFIG_HOME') or (os.getenv('HOME') .. '/.config'))
+local replay_path = (os.getenv('XDG_DATA_HOME') or (os.getenv('HOME') .. '/.local/share'))
   .. '/rex/plugins/rex-replay/plugin/init.lua'
 local replay_file = io.open(replay_path, 'r')
 if replay_file ~= nil then

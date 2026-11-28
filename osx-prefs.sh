@@ -158,7 +158,7 @@ function set_prefs {
     defaults write NSGlobalDomain InitialKeyRepeat 25
     defaults write NSGlobalDomain KeyRepeat 2
     defaults write NSGlobalDomain NSAutomaticQuoteSubstitutionEnabled -bool false
-    defaults write NSGlobalDomain NSAutomaticCapitalizationEnable -bool false
+    defaults write NSGlobalDomain NSAutomaticCapitalizationEnabled -bool false
     defaults write NSGlobalDomain NSAutomaticDashSubstitutionEnabled -bool false
     defaults write NSGlobalDomain NSAutomaticInlinePredictionEnabled -bool false
     defaults write NSGlobalDomain NSAutomaticPeriodSubstitutionEnabled -bool false

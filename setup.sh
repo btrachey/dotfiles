@@ -1,25 +1,35 @@
 #!/bin/zsh
 
 INSTALL_DIR=$HOME/.dotfiles
-# install macos developer tools to get access to git
-xcode-select --install
-# clone the dotfiles repo to current working directory
-git clone --recurse-submodules https://github.com/btrachey/dotfiles.git $INSTALL_DIR
+
+export PATH="/opt/homebrew/bin:$PATH"
+
+xcode-select -p &>/dev/null || xcode-select --install
+# clone the dotfiles repo, but only if it isn't already there
+[[ -d $INSTALL_DIR/.git ]] || git clone --recurse-submodules https://github.com/btrachey/dotfiles.git "$INSTALL_DIR"
 # install homebrew
 if ! command -v brew &>/dev/null; then
   /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
 fi
 # install homebrew packages
-brew bundle install --file=$INSTALL_DIR/Brewfile
+brew bundle install --file="$INSTALL_DIR/Brewfile"
 # install version-controlled tools (e.g. python, java, node, etc.)
 mise install
+# install rex plugins into the data dir; rex has no plugin manager yet, so
+# this is the manual equivalent of what lazy does for neovim: clone the plugin
+# source into the XDG data dir (~/.local/share/rex/plugins/<name>) instead of
+# vendoring it under the config repo as a submodule. ~/.config/rex/init.lua
+# points at this clone the same way lazy's spec files reference ~/.local/share/nvim/lazy.
+rex_plugins="$HOME/.local/share/rex/plugins"
+mkdir -p "$rex_plugins"
+[[ -d $rex_plugins/rex-replay/.git ]] || git clone https://github.com/btrachey/rex-replay "$rex_plugins/rex-replay"
 # setup symlinks from other script
-zsh $INSTALL_DIR/symlinks.sh
+zsh "$INSTALL_DIR/symlinks.sh"
 # set osx preferences
-zsh $INSTALL_DIR/osx-prefs.sh
+zsh "$INSTALL_DIR/osx-prefs.sh"
 # install terminfo for `wezterm`
-zsh $INSTALL_DIR/wezterm-terminfo.sh
+zsh "$INSTALL_DIR/wezterm-terminfo.sh"
 # install scala tooling with Coursier; `cs` should have been installed by homebrew
-eval "$(cs setup --env)"
+cs setup
 # remind me to set up AWS credentials
-echo "Don't forget to set up AWS credentials at `/.aws/credentials`\naws_access_key_id=???\naws_secret_access_key=???"
+echo "Don't forget to set up AWS credentials at \$HOME/.aws/credentials\naws_access_key_id=???\naws_secret_access_key=???"

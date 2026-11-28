@@ -3,6 +3,7 @@
 # mill-install: Download the Mill build tool installer for the latest released version.
 # Fetches Maven metadata, picks the newest plain X.Y.Z (no -SNAPSHOT/-RC/dev qualifiers),
 # downloads the installer to ./mill, and makes it executable.
+# Also downloads personal scalafmt/scalafix gists as .scalafmt.conf and .scalafix.conf.
 
 set -euo pipefail
 
@@ -37,3 +38,21 @@ curl -L "$installer_url" -o mill
 chmod +x mill
 
 echo "Installed ./mill (Mill ${version})"
+
+# --- Download personal scalafmt/scalafix configs from gists ---
+GIST_DESTS=(".scalafmt.conf" ".scalafix.conf")
+GIST_URLS=(
+  "https://gist.githubusercontent.com/btrachey/8b62bbe91188725175cf886addf8944e/raw/.scalafmt.conf"
+  "https://gist.githubusercontent.com/btrachey/9b11017cd65c8528eb9aed03da1c27f1/raw/.scalafix.conf"
+)
+
+for i in "${!GIST_DESTS[@]}"; do
+  dest="${GIST_DESTS[$i]}"
+  url="${GIST_URLS[$i]}"
+  if curl -fsSL "$url" -o "$dest"; then
+    echo "Wrote $dest"
+  else
+    echo "Warning: failed to download $dest from $url" >&2
+    rm -f "$dest"
+  fi
+done

@@ -25,16 +25,6 @@ return {
       },
       lualine_x = {
         "filetype",
-        {
-          -- show kulala env
-          function()
-            if vim.bo.filetype == "http" or vim.bo.filetype == "rest" then
-              return require("kulala").get_selected_env()
-            else
-              return ""
-            end
-          end,
-        },
       },
       lualine_y = { "progress", "location" },
       lualine_z = { "searchcount" },

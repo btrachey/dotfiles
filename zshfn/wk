@@ -1,0 +1,35 @@
+# git wk only creates the worktree and prints its path — capture that and
+# cd into it (same pattern as cd_git_root, which cd's into a computed path)
+if [[ "$1" == "-h" ]]; then
+  # usage lives in the script — dispatch before init so it works outside a
+  # repo context too, and pass through untouched (nothing to cd into). no
+  # --help spelling: git intercepts `git wk --help` into its man page handler
+  # before the script runs, so it can never reach the script's usage
+  git wk "$@"
+  return $?
+elif [[ "$1" == "init" ]]; then
+  # git wk init <repo> runs from wherever you keep projects, not inside an
+  # existing repo — no repo context to guard on (unlike the branch form)
+  wt_path=$(git wk "$@")
+elif [[ $(git rev-parse --is-inside-work-tree 2> /dev/null) != "true" ]]; then
+  echo "Not in git repository"
+  return 1
+elif [[ "$1" == "status" ]]; then
+  # git wk status lists worktrees — needs repo context (so after the guard)
+  # but has nothing to cd into (so no capture), like the -h/init dispatches
+  git wk "$@"
+  return $?
+elif [[ "$1" == "clean" ]]; then
+  # git wk clean removes pushed worktrees — same shape as status: repo
+  # context needed, nothing to cd into
+  git wk "$@"
+  return $?
+else
+  wt_path=$(git wk "$@")
+fi
+
+if [[ -d $wt_path ]]; then
+  cd $wt_path
+else
+  echo $wt_path
+fi

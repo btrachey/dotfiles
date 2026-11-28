@@ -30,3 +30,5 @@ fnox.toml
 .worktrees/**
 **/.claude/**
 .rpiv
+.github/aw/**
+.github/skills/**

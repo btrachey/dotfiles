@@ -1,19 +1,20 @@
 #! /bin/zsh
 
-cd ${0:A:h}
-# check if need to pull; this is very naive, should probably make it better
-LOCAl=$(git rev-parse @)
-REMOTE=$(git rev-parse @{u})
-BASE=$(git merge-base @ @{u})
-if [ $LOCAl != $REMOTE ] && [ $LOCAl = $BASE ] then
-  git stash
-  git pull
-  git stash pop
-fi
-brew bundle dump --force --file "${0:A:h}/Brewfile"
+# launchd hands us a minimal environment without /opt/homebrew/bin on PATH;
+# set an explicit PATH so brew/git/hostname all resolve without ~/.zshrc
+export PATH="/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+
+dots_dir=${0:A:h}
+cd $dots_dir || exit
+
+# pull only when strictly behind; --ff-only refuses to diverge (a plain pull
+# would merge), and there's no local editing to stash here — the old
+# stash/pull/pop dance could strand an orphaned stash on conflict
+git pull --ff-only
+brew bundle dump --force --file "$dots_dir/Brewfile"
 git submodule update --remote
 git add -A
-git commit -m "backup commit from $(hostname)"
+# conditional commit — nothing staged means nothing to commit; committing
+# anyway would only error into the weekly log every idle run
+[[ -n $(git status --porcelain) ]] && git commit -m "backup commit from $(hostname)"
 git push
-source ~/.zshrc
-notifySlack "weekly backup of dotfiles complete"
