@@ -16,6 +16,9 @@ links=(
   [zshfn]="$HOME/.zshfn" 
   [zsh]="$HOME/.zsh"
   [root/wezterm.sh]="$HOME/.wezterm.sh"
+  [pi/extensions]="$HOME/.pi/agent/extensions"
+  [pi/models.json]="$HOME/.pi/agent/models.json"
+  [pi/advisor.json]="$HOME/.pi/agent/advisor.json"
   [launchagents/brian.tracey.dotfiles-autoupdate.plist]="$HOME/Library/LaunchAgents/brian.tracey.dotfiles-autoupdate.plist"
 )
 

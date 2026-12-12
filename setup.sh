@@ -31,5 +31,10 @@ zsh "$INSTALL_DIR/osx-prefs.sh"
 zsh "$INSTALL_DIR/wezterm-terminfo.sh"
 # install scala tooling with Coursier; `cs` should have been installed by homebrew
 cs setup
+# shared MemPalace client: mempalace CLI + config/secrets pulled from Spark (the
+# pi extension itself is linked from pi/extensions by symlinks.sh above);
+# needs Tailscale up and this Mac's SSH key on Spark — re-run on its own if not
+zsh "$INSTALL_DIR/mempalace-setup.sh"
 # remind me to set up AWS credentials
 echo "Don't forget to set up AWS credentials at \$HOME/.aws/credentials\naws_access_key_id=???\naws_secret_access_key=???"
+echo "(include a [personal] profile: the pi mempalace extension reads this machine's agent identity from S3 with it)"
