@@ -1,7 +1,7 @@
 /**
- * advisor.ts — passively reviews each completed assistant turn with a second
- * "advisor" model and injects its notes into the main conversation between
- * agent turns.
+ * advisor.ts — passively reviews each completed final assistant reply (turns
+ * that ended without tool calls) with a second "advisor" model and injects its
+ * notes into the main conversation between agent turns.
  *
  * Mirrors the built-in oh-my-pi advisor runtime (omp `--advisor`):
  * a background model watches each turn, and its notes are injected as a
@@ -62,11 +62,12 @@ function assistantMessageText(msg: AssistantMessage): string {
 		.join("\n");
 }
 
-/** Text blocks of a user-role model message (including advisor custom messages), joined. */
-function userMessageText(msg: UserMessage): string {
+/** Text of a user-role or custom message (content may be a string or text blocks), joined. */
+function userMessageText(msg: { content?: unknown }): string {
+	if (typeof msg.content === "string") return msg.content;
 	const blocks = Array.isArray(msg.content) ? msg.content : [];
 	return blocks
-		.filter((c): c is { type: "text"; text: string } => c.type === "text")
+		.filter((c): c is { type: "text"; text: string } => !!c && c.type === "text" && typeof c.text === "string")
 		.map((c) => c.text)
 		.join("\n");
 }
@@ -215,31 +216,24 @@ export default function (pi: ExtensionAPI) {
 		// stop proposing new ones (and stop injecting notes) until a user run resets it.
 		if (consecutiveContinuations >= MAX_CONSECUTIVE_CONTINUATIONS) return;
 
+		// Review THIS turn's reply (event.message) — not "the last reply that
+		// ended with stop", which would silently review an older reply whenever
+		// this one ended another way (e.g. "length" at the token limit).
+		const turnMsg = event.message;
+		if (!turnMsg || !("role" in turnMsg) || turnMsg.role !== "assistant") return;
+		const assistantMsg = turnMsg as AssistantMessage;
+		const assistantText = assistantMessageText(assistantMsg);
+		if (!assistantText.trim()) return; // nothing to review (no text in this reply)
+
+		// The user request this reply answers: the latest user message in the branch.
 		const branch = ctx.sessionManager.getBranch();
 		let lastUserText = "";
-		let assistantText: string | undefined;
-		let assistantMsg: AssistantMessage | undefined;
-		for (let i = branch.length - 1; i >= 0; i--) {
+		for (let i = branch.length - 1; i >= 0 && !lastUserText; i--) {
 			const entry = branch[i];
 			if (entry.type !== "message") continue;
 			const msg = entry.message;
-			if (!("role" in msg)) continue;
-			if (assistantText === undefined && msg.role === "assistant" && msg.stopReason === "stop") {
-				assistantMsg = msg;
-				assistantText = msg.content
-					.filter((c): c is { type: "text"; text: string } => c.type === "text")
-					.map((c) => c.text)
-					.join("\n");
-			} else if (!lastUserText && msg.role === "user") {
-				const userBlocks = Array.isArray(msg.content) ? msg.content : [];
-				lastUserText = userBlocks
-					.filter((c): c is { type: "text"; text: string } => c.type === "text")
-					.map((c) => c.text)
-					.join("\n");
-			}
-			if (assistantText !== undefined && lastUserText) break;
+			if ("role" in msg && msg.role === "user") lastUserText = userMessageText(msg);
 		}
-		if (assistantText === undefined) return; // non-assistant turn end (e.g. aborted)
 
 		const model = resolveModel(ctx)!;
 		const userMessage: UserMessage = {
@@ -250,8 +244,13 @@ export default function (pi: ExtensionAPI) {
 			timestamp: Date.now(),
 		};
 
+		// Escape / run abort must cancel the review too: pi waits on this handler
+		// before the turn can finish, so an unlinked call would make the user wait.
+		if (ctx.signal?.aborted) return;
 		const controller = new AbortController();
 		aborted.add(controller);
+		const onRunAbort = () => controller.abort();
+		ctx.signal?.addEventListener("abort", onRunAbort, { once: true });
 		try {
 			const response = await ctx.modelRegistry.complete(
 				model,
@@ -300,7 +299,9 @@ export default function (pi: ExtensionAPI) {
 
 			// Append the custom message entry at the boundary and carry the
 			// advisor's new-turn decision out as the actionable `continue`
-			// field: true ensures exactly one next provider request.
+			// field: true ensures exactly one next provider request. Returning
+			// `continue` REPLACES earlier handlers' proposal, so only ever turn it
+			// on — never veto a continuation another handler already asked for.
 			return {
 				entries: [
 					...event.entries,
@@ -311,12 +312,13 @@ export default function (pi: ExtensionAPI) {
 						display: true,
 					},
 				],
-				continue: shouldRespond,
+				continue: event.continue || shouldRespond,
 			};
 		} catch {
 			// Advisor is best-effort; never break the main run.
 			return undefined;
 		} finally {
+			ctx.signal?.removeEventListener("abort", onRunAbort);
 			aborted.delete(controller);
 		}
 	});
@@ -332,8 +334,11 @@ export default function (pi: ExtensionAPI) {
 		const hasReply = event.messages.some(
 			(m) => m.role === "assistant" && assistantMessageText(m) === handoff.replyText,
 		);
+		// The persisted notes reach `context` as a CustomMessage (role "custom");
+		// pi converts it to user-role text only AFTER context handlers run. Match
+		// both forms, or the guard re-appends a duplicate on every LLM call.
 		const hasNotes = event.messages.some(
-			(m) => m.role === "user" && userMessageText(m) === handoff.notesText,
+			(m) => (m.role === "user" || m.role === "custom") && userMessageText(m) === handoff.notesText,
 		);
 		if (hasReply && hasNotes) return undefined;
 		// event.messages is a deep copy without system messages, safe to extend.
