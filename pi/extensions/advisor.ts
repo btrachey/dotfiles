@@ -275,6 +275,11 @@ export default function (pi: ExtensionAPI) {
 				consecutiveContinuations = 0;
 			}
 			const shouldRespond = decision.respondNow && consecutiveContinuations <= MAX_CONSECUTIVE_CONTINUATIONS;
+			// `pi -p` prints only the run's last message. A for-later note (no new
+			// turn) would become that last message and blank the printed answer,
+			// and nobody reads it there anyway — skip it in print mode. Notes that
+			// request a new turn still apply: they improve the printed answer.
+			if (!shouldRespond && ctx.mode === "print") return;
 
 			// When asking for a new turn, make the agent's NEXT reply self-contained:
 			// the user reads the latest reply (and `pi -p` prints only that), so a
