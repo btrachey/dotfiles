@@ -14,7 +14,8 @@
  * `CONTINUE: yes|no` line and returns it as the actionable `continue` field
  * of the `turn_end` boundary result (`true` ensures one next provider
  * request). The injected custom message itself states the decision so the
- * main model knows whether to act on the notes.
+ * main model knows whether to act on the notes — and, when it does, to end
+ * with its complete updated answer, so the latest reply stands on its own.
  *
  * `/advisor` (or `/advisor model`) opens the SAME selection menu as the built-in
  * `/model` command — it renders the identical `ModelSelectorComponent` through
@@ -275,10 +276,17 @@ export default function (pi: ExtensionAPI) {
 			}
 			const shouldRespond = decision.respondNow && consecutiveContinuations <= MAX_CONSECUTIVE_CONTINUATIONS;
 
+			// When asking for a new turn, make the agent's NEXT reply self-contained:
+			// the user reads the latest reply (and `pi -p` prints only that), so a
+			// reply that only addresses the notes would bury the original answer
+			// further up the history.
 			const content =
 				`[advisor notes]\n${decision.notes.map((n) => `- ${n}`).join("\n")}\n\n` +
 				(shouldRespond
-					? "The advisor flagged the notes above: start a new turn now and respond to them."
+					? "The advisor flagged the notes above: start a new turn now and address them. " +
+						"Then end your reply with your COMPLETE, updated answer to the user's original request — " +
+						"restate the full answer, corrected where the notes require, not just the changes. " +
+						"The user reads only your latest reply and should not have to scroll back to your previous one."
 					: "The advisor raised the notes above for later reference; no new turn needed right now.");
 
 			// Record the handoff pair so the `context` guard can re-append
