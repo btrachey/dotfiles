@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>DisabledUTTypes</key>
+	<array/>
+	<key>EnabledPreferenceRules</key>
+	<array>
+		<string>Custom.relatedContents</string>
+		<string>com.apple.iBooksX</string>
+		<string>com.apple.AddressBook</string>
+		<string>com.apple.mail</string>
+		<string>com.apple.MobileSMS</string>
+		<string>com.microsoft.Outlook</string>
+		<string>com.apple.mobilephone</string>
+		<string>com.apple.Photos</string>
+		<string>com.apple.podcasts</string>
+		<string>com.apple.tips</string>
+		<string>com.apple.VoiceMemos</string>
+		<string>com.microsoft.rdc.macos</string>
+	</array>
+</dict>
+</plist>

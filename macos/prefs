@@ -1,0 +1,398 @@
+#!/bin/zsh
+# prefs: move macOS preferences between Macs, dotfiles-style. See macos/README.md.
+#
+#   prefs capture [FILTER...]                    this Mac -> macos/plists/ (allowlisted by prefs.conf)
+#   prefs diff    [FILTER...]                    what apply would change on this Mac
+#   prefs apply   [-n] [--quit-apps] [FILTER...] macos/plists/ -> this Mac
+#   prefs audit   [FILTER...]                    live keys prefs.conf hasn't decided on
+#
+# FILTERs match a substring of a domain name (`dock`, `rex`), plus `dock-layout` and `files`.
+# Only stock macOS tools: defaults, plutil, PlistBuddy, sed, awk.
+
+setopt no_nomatch pipe_fail
+
+ROOT=${0:A:h}
+STORE=$ROOT/plists
+FILES=$ROOT/files
+DOCK_TSV=$STORE/dock-layout.tsv
+PB=/usr/libexec/PlistBuddy
+TIMEOUT=10                     # seconds; cfprefsd can block while macOS waits on a privacy prompt
+HOME_RE=${HOME//./\\.}
+TMP=$(mktemp -d -t prefs) || exit 1
+trap 'rm -rf $TMP' EXIT
+
+usage() { sed -n '2,10s/^# \{0,1\}//p' $0; exit ${1:-0} }
+warn()  { print -ru2 -- "  ! $*" }
+
+# ------------------------------------------------------------------ manifest DSL
+
+typeset -a D_id D_host D_inc D_exc D_restart D_app D_dirs D_post D_note IGNORE FILE_ENTRIES
+integer N=0 DOCK=0
+domain()      { N+=1; D_id[N]=$1; D_host[N]=${2:+1}
+                D_inc[N]= D_exc[N]= D_restart[N]= D_app[N]= D_dirs[N]= D_post[N]= D_note[N]= }
+include()     { D_inc[N]+=${(F)@}$'\n' }
+exclude()     { D_exc[N]+=${(F)@}$'\n' }
+restart()     { D_restart[N]+=${(F)@}$'\n' }
+ensure_dir()  { D_dirs[N]+=${(F)@}$'\n' }
+post()        { D_post[N]+=$1$'\n' }
+app()         { D_app[N]=$1 }
+note()        { D_note[N]=$1 }
+ignore()      { IGNORE+=("$@") }
+file()        { FILE_ENTRIES+=("$1"$'\t'"$2"$'\t'"${3:-}") }
+dock_layout() { DOCK=1 }
+source $ROOT/prefs.conf
+
+name() { print -r -- "${D_id[$1]}${D_host[$1]:+.currentHost}" }
+
+# key glob matching against a newline-separated pattern list
+matches()  { local p; for p in "${(@f)2}"; do [[ -n $p && $1 == ${~p} ]] && return 0; done; return 1 }
+included() { [[ -z ${D_inc[$1]} ]] || matches "$2" "${D_inc[$1]}" }
+excluded() { matches "$2" "${D_exc[$1]}" || matches "$2" "${(F)IGNORE}" }
+wanted()   { included $1 "$2" && ! excluded $1 "$2" }
+
+# ------------------------------------------------------------------ plist helpers
+
+# with_timeout OUTFILE CMD...: run CMD, stdout to OUTFILE; 124 if it outlives $TIMEOUT
+with_timeout() {
+  local out=$1; shift
+  "$@" >$out 2>/dev/null &
+  local pid=$!; integer ticks=0
+  while kill -0 $pid 2>/dev/null; do
+    if (( ticks++ >= TIMEOUT * 10 )); then kill $pid 2>/dev/null; wait $pid 2>/dev/null; return 124; fi
+    sleep 0.1
+  done
+  wait $pid
+}
+
+# export_live I OUT: domain I as XML into OUT; falls back to the on-disk plist if cfprefsd won't answer
+export_live() {
+  local i=$1 out=$2 rc f rel
+  with_timeout $out defaults ${D_host[i]:+-currentHost} export ${D_id[i]} -; rc=$?
+  if (( rc == 0 )) && [[ -s $out ]]; then plutil -convert xml1 $out; return; fi
+  [[ -n ${D_host[i]} ]] && return 1
+  rel=/Library/Preferences/${D_id[i]}.plist
+  [[ ${D_id[i]} == NSGlobalDomain ]] && rel=/Library/Preferences/.GlobalPreferences.plist
+  for f in $HOME/Library/Containers/${D_id[i]}/Data$rel $HOME$rel; do
+    [[ -f $f ]] || continue
+    warn "$(name $i): defaults export $( ((rc == 124)) && print timed out || print failed ); read $f directly"
+    plutil -convert xml1 -o $out $f && return
+  done
+  return 1
+}
+
+# Top-level entries in plutil's XML are "\t<key>NAME</key>" lines followed by the
+# value. A value can never contain such a line ("<" inside strings is escaped as
+# &lt;), so awk can slice entries exactly, with no key-quoting limits.
+AWK_LIB='
+function unesc(s) { gsub(/&lt;/, "<", s); gsub(/&gt;/, ">", s); gsub(/&apos;/, "\047", s)
+                    gsub(/&quot;/, "\"", s); gsub(/&amp;/, "\\&", s); return s }
+function istop(l) { return l ~ /^\t<key>.*<\/key>$/ }
+function topkey(l) { sub(/^\t<key>/, "", l); sub(/<\/key>$/, "", l); return unesc(l) }'
+
+# top_keys PLIST: top-level key names, one per line
+top_keys() { awk "$AWK_LIB"' istop($0) { print topkey($0) }' $1 }
+
+# frag PLIST KEY: the key's value as XML, the form `defaults write` accepts (empty if unset)
+frag() {
+  KEY=$2 awk "$AWK_LIB"'
+    istop($0)    { on = (topkey($0) == ENVIRON["KEY"]); next }
+    /^<\/dict>$/ { on = 0 }
+    on' $1
+}
+
+# keep_keys KEYFILE PLIST: PLIST with only the top-level keys listed in KEYFILE
+keep_keys() {
+  awk "$AWK_LIB"'
+    BEGIN        { on = 1 }
+    NR == FNR    { keep[$0] = 1; next }
+    istop($0)    { on = (topkey($0) in keep) }
+    /^<\/dict>$/ { on = 1 }
+    on' $1 $2
+}
+
+tokenize() { LC_ALL=C sed -i '' -e "s|${HOME_RE}\([/<]\)|\$HOME\1|g" $1 }   # this Mac's home -> $HOME
+expand()   { LC_ALL=C sed -e "s|[\$]HOME|${HOME}|g" $1 }
+
+# whole-number reals compare equal to integers (macOS rewrites e.g. KeyRepeat 2.0 as 2)
+numnorm() { sed -E 's#<real>(-?[0-9]+)</real>#<integer>\1</integer>#g' }
+
+oneline() { local s=${1//$'\n'/}; s=${s//$'\t'/}; (( $#s > 70 )) && s="${s[1,67]}..."; print -r -- $s }
+
+selected() {
+  (( $#FILTERS )) || return 0
+  local f; for f in $FILTERS; do [[ ${(L)1} == *"${(L)f}"* ]] && return 0; done; return 1
+}
+
+# ------------------------------------------------------------------ dock layout
+# TSV columns: section kind bundle-id path arrangement displayas showas ("-" = empty)
+
+urlencode() {
+  local LC_ALL=C s=$1 o= c; integer i
+  for (( i = 1; i <= $#s; i++ )); do
+    c=$s[i]
+    case $c in ([A-Za-z0-9/._~-]) o+=$c ;; (*) o+=$(printf '%%%02X' "'$c") ;; esac
+  done
+  print -r -- $o
+}
+urldecode() { printf '%b' "${1//\%/\\x}" }
+xmlesc()    { local s=${1//&/&amp;}; s=${s//</&lt;}; print -r -- ${s//>/&gt;} }
+
+dock_rows() {  # dock_rows PLIST
+  local f=$1 sec t bid url p o opts; integer i
+  for sec in persistent-apps persistent-others; do
+    i=0
+    while t=$($PB -c "Print :${sec}:${i}:tile-type" $f 2>/dev/null); do
+      bid=$($PB -c "Print :${sec}:${i}:tile-data:bundle-identifier" $f 2>/dev/null)
+      url=$($PB -c "Print :${sec}:${i}:tile-data:file-data:_CFURLString" $f 2>/dev/null)
+      p=; [[ $url == file://* ]] && p=$(urldecode ${url#file://})
+      opts=
+      if [[ $t == directory-tile ]]; then
+        for o in arrangement displayas showas; do
+          opts+=$'\t'$($PB -c "Print :${sec}:${i}:tile-data:$o" $f 2>/dev/null || print -)
+        done
+      fi
+      print -r -- "${sec#persistent-}"$'\t'"$t"$'\t'"${bid:--}"$'\t'"${p:--}$opts"
+      i+=1
+    done
+  done
+  return 0
+}
+
+dock_live_rows() {
+  with_timeout $TMP/dock.plist defaults export com.apple.dock - || return 1
+  dock_rows $TMP/dock.plist
+}
+
+# order + identity only: bundle id (else path), spacer type, folder view options
+dock_canon() { awk -F'\t' '!/^#/ && NF { id = ($3 != "-") ? $3 : $4; sub(/\/$/, "", id); print $1, $2, id, $5, $6, $7 }' }
+
+resolve_app() {
+  local bid=$1 p=$2
+  [[ $p != - && -e $p ]] && { print -r -- $p; return }
+  [[ $bid != - ]] && mdfind "kMDItemCFBundleIdentifier == '$bid'" 2>/dev/null | grep -m1 '\.app$'
+}
+
+dock_xml() {  # dock_xml SECTION < rows
+  local want=$1 sec t bid p a d sh url td out='<array>'
+  while IFS=$'\t' read -r sec t bid p a d sh; do
+    [[ $sec == $want ]] || continue
+    case $t in
+      (*spacer-tile)
+        out+="<dict><key>tile-type</key><string>$t</string><key>tile-data</key><dict/></dict>" ;;
+      (file-tile|directory-tile)
+        if ! p=$(resolve_app $bid $p); then warn "dock: ${${bid:#-}:-$p} not found on this Mac, skipped"; continue; fi
+        url="file://$(urlencode ${p%/})"; [[ -d $p ]] && url+=/
+        td="<key>file-data</key><dict><key>_CFURLString</key><string>$(xmlesc $url)</string><key>_CFURLStringType</key><integer>15</integer></dict>"
+        [[ $bid != - ]] && td+="<key>bundle-identifier</key><string>$bid</string>"
+        [[ $t == directory-tile ]] && td+="<key>file-type</key><integer>2</integer><key>arrangement</key><integer>${${a:#-}:-1}</integer><key>displayas</key><integer>${${d:#-}:-0}</integer><key>showas</key><integer>${${sh:#-}:-0}</integer>"
+        out+="<dict><key>tile-type</key><string>$t</string><key>tile-data</key><dict>$td</dict></dict>" ;;
+    esac
+  done
+  print -r -- "$out</array>"
+}
+
+# ------------------------------------------------------------------ capture
+
+capture_domain() {
+  local i=$1 nm=$(name $1) live=$TMP/live.plist out=$TMP/out.plist k
+  local dest=$STORE/$nm.plist
+  export_live $i $live || { warn "$nm: unreadable, skipped"; return }
+  local -a keep
+  for k in "${(@f)$(top_keys $live)}"; do
+    [[ -n $k ]] && wanted $i "$k" && keep+=("$k")
+  done
+  if (( ! $#keep )); then
+    [[ -f $dest ]] && { rm $dest; print "- $nm: no managed keys set; removed"; }
+    return
+  fi
+  print -rl -- $keep > $TMP/keep.txt
+  keep_keys $TMP/keep.txt $live > $out
+  # fail closed: never store a key the manifest didn't allow (this repo is public)
+  for k in "${(@f)$(top_keys $out)}"; do
+    [[ -z $k ]] || wanted $i "$k" || { warn "$nm: couldn't strip key '$k'; NOT captured"; return 1; }
+  done
+  plutil -lint -s $out || { warn "$nm: filtered plist is invalid; NOT captured"; return 1; }
+  plutil -convert xml1 $out && tokenize $out
+  if [[ -f $dest ]] && cmp -s $out $dest; then
+    print "  $nm: $#keep keys (unchanged)"
+  else
+    mv $out $dest && print "* $nm: $#keep keys (updated)"
+  fi
+}
+
+cmd_capture() {
+  mkdir -p $STORE
+  local i e n d
+  for (( i = 1; i <= N; i++ )); do selected $(name $i) && capture_domain $i; done
+  if (( DOCK )) && selected dock-layout; then
+    if dock_live_rows > $TMP/dock.tsv; then
+      { print '# section\tkind\tbundle-id\tpath\tarrangement\tdisplayas\tshowas  (written by macos/prefs)'
+        cat $TMP/dock.tsv; } > $TMP/dock-new.tsv
+      tokenize $TMP/dock-new.tsv
+      if cmp -s $TMP/dock-new.tsv $DOCK_TSV; then print "  dock-layout (unchanged)"
+      else mv $TMP/dock-new.tsv $DOCK_TSV && print "* dock-layout: $(grep -vc '^#' $DOCK_TSV) tiles (updated)"; fi
+    else warn "dock-layout: couldn't read com.apple.dock"; fi
+  fi
+  for e in $FILE_ENTRIES; do
+    n=${e%%$'\t'*} d=${${e#*$'\t'}%%$'\t'*}
+    selected "files $n" || continue
+    [[ -f $d ]] || { warn "file $n: $d missing, skipped"; continue; }
+    if cmp -s $d $FILES/$n; then print "  file $n (unchanged)"
+    else mkdir -p ${FILES}/${n:h} && cp $d $FILES/$n && print "* file $n (updated)"; fi
+  done
+  print "review with: git -C ${ROOT:h} diff -- macos"
+}
+
+# ------------------------------------------------------------------ apply
+
+integer DRY=0 QUIT=0 TOUCHED=0 ERRORS=0
+typeset -aU RESTART POSTS APPS NOTES
+
+apply_domain() {
+  local i=$1 nm=$(name $1) want=$TMP/want.plist live=$TMP/live.plist k w l
+  local src=$STORE/$nm.plist
+  [[ -f $src ]] || return 0
+  expand $src > $want
+  local have_live=1; export_live $i $live || have_live=0
+  local -a changed
+  for k in "${(@f)$(top_keys $want)}"; do
+    [[ -n $k ]] || continue
+    l=; (( have_live )) && l=$(frag $live "$k" | numnorm)
+    [[ $(frag $want "$k" | numnorm) == $l ]] || changed+=("$k")
+  done
+  (( $#changed )) || return 0
+  TOUCHED+=1
+  print -r -- "$nm: $#changed key(s)"
+  for k in $changed; do
+    w=$(frag $want "$k")
+    print -r -- "    $k = $(oneline $w)"
+    (( DRY )) && continue
+    if matches "$k" "${D_dirs[i]}"; then
+      l=${${${w//$'\t'/}#<string>}%</string>}; [[ $l == /* ]] && mkdir -p "$l"
+    fi
+    with_timeout $TMP/w.out defaults ${D_host[i]:+-currentHost} write ${D_id[i]} "$k" "$w"
+    case $? in
+      (0) ;;
+      (124) warn "$nm: write timed out (cfprefsd blocked, likely a privacy prompt); skipping the rest of this domain"
+            ERRORS+=1; break ;;
+      (*) warn "$nm $k: write failed"; ERRORS+=1 ;;
+    esac
+  done
+  RESTART+=(${(f)D_restart[i]}) POSTS+=(${(f)D_post[i]})
+  [[ -n ${D_app[i]} ]] && APPS+=(${D_app[i]})
+  [[ -n ${D_note[i]} ]] && NOTES+=("${D_note[i]}")
+}
+
+apply_dock() {
+  [[ -f $DOCK_TSV ]] || return 0
+  # drop tiles for apps/folders this Mac doesn't have, so they don't force a rebuild every run
+  local line; local -a f
+  : > $TMP/dock-want.tsv
+  expand $DOCK_TSV | grep -v '^#' | while IFS= read -r line; do
+    f=("${(@ps:\t:)line}")
+    if [[ $f[2] == *spacer-tile ]] || resolve_app $f[3] $f[4] >/dev/null; then
+      print -r -- $line >> $TMP/dock-want.tsv
+    else
+      print -r -- "${${f[3]:#-}:-$f[4]}" >> $TMP/dock-missing.txt
+    fi
+  done
+  dock_live_rows > $TMP/dock-have.tsv 2>/dev/null
+  [[ $(dock_canon < $TMP/dock-want.tsv) == $(dock_canon < $TMP/dock-have.tsv) ]] && return 0
+  TOUCHED+=1
+  print "dock-layout: rebuild ($(wc -l < $TMP/dock-want.tsv | tr -d ' ') tiles)"
+  [[ -s $TMP/dock-missing.txt ]] && while IFS= read -r line; do warn "dock: $line not found on this Mac, skipped"; done < $TMP/dock-missing.txt
+  local sec xml
+  for sec in apps others; do
+    xml=$(dock_xml $sec < $TMP/dock-want.tsv)
+    (( DRY )) && continue
+    with_timeout $TMP/w.out defaults write com.apple.dock persistent-$sec "$xml" ||
+      { warn "dock persistent-$sec: write failed"; ERRORS+=1; }
+  done
+  RESTART+=(Dock)
+}
+
+apply_files() {
+  local e n d a
+  for e in $FILE_ENTRIES; do
+    n=${e%%$'\t'*} d=${${e#*$'\t'}%%$'\t'*} a=${e##*$'\t'}
+    selected "files $n" || continue
+    [[ -f $FILES/$n ]] && ! cmp -s $FILES/$n $d || continue
+    TOUCHED+=1
+    print -r -- "file $n -> $d"
+    (( DRY )) && continue
+    mkdir -p ${d:h}
+    [[ -f $d ]] && cp -p $d $d.prefs-bak
+    cp $FILES/$n $d
+    [[ -n $a ]] && APPS+=($a)
+  done
+}
+
+cmd_apply() {
+  local i p a
+  for (( i = 1; i <= N; i++ )); do selected $(name $i) && apply_domain $i; done
+  (( DOCK )) && selected dock-layout && apply_dock
+  apply_files
+  if (( ! TOUCHED )); then print "live preferences match the repo"; return 0; fi
+  if (( DRY )); then print "(dry run: nothing written)"; return 0; fi
+
+  for p in $POSTS; do zsh -c $p; done
+  for p in $RESTART; do killall $p 2>/dev/null; done
+  (( $#RESTART )) && print "restarted: ${(j:, :)RESTART}"
+  local -a running
+  for a in $APPS; do
+    [[ $(osascript -e "application id \"$a\" is running" 2>/dev/null) == true ]] && running+=($a)
+  done
+  if (( $#running && QUIT )); then
+    for a in $running; do osascript -e "quit app id \"$a\"" 2>/dev/null; open -b $a; done
+    print "relaunched: ${(j:, :)running}"
+  elif (( $#running )); then
+    print "relaunch so they pick up (and don't overwrite) the new settings:"
+    print -l -- "    "${^running}
+  fi
+  for p in $NOTES; do print -r -- "note: $p"; done
+  (( ERRORS == 0 ))
+}
+
+# ------------------------------------------------------------------ audit
+
+cmd_audit() {
+  local i k nm live=$TMP/live.plist
+  local -a keys
+  for (( i = 1; i <= N; i++ )); do
+    nm=$(name $i); selected $nm || continue
+    export_live $i $live || continue
+    keys=()
+    for k in "${(@f)$(top_keys $live)}"; do
+      [[ -n $k ]] && ! included $i "$k" && ! excluded $i "$k" && keys+=("$k")
+    done
+    (( $#keys )) || continue
+    print -r -- "$nm: $#keys unreviewed key(s)"
+    for k in $keys; do print -r -- "    $k = $(oneline "$(frag $live "$k")")"; done
+  done
+  print "\nAdd keys you want to \`include\` (or \`exclude\` to silence them) in prefs.conf."
+}
+
+# ------------------------------------------------------------------ main
+
+# sourced (e.g. to test helpers)? define functions only
+[[ $ZSH_EVAL_CONTEXT == *:file ]] && return 0
+
+CMD=$1; (( $# )) && shift
+typeset -a FILTERS
+for arg; do
+  case $arg in
+    (-n|--dry-run) DRY=1 ;;
+    (--quit-apps)  QUIT=1 ;;
+    (-h|--help)    usage ;;
+    (-*)           print -u2 "unknown option: $arg"; usage 2 ;;
+    (*)            FILTERS+=($arg) ;;
+  esac
+done
+case $CMD in
+  (capture) cmd_capture ;;
+  (apply)   cmd_apply ;;
+  (diff)    DRY=1; cmd_apply ;;
+  (audit)   cmd_audit ;;
+  (-h|--help|help) usage ;;
+  (*)       usage 2 ;;
+esac

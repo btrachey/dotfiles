@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>autohide</key>
+	<true/>
+	<key>expose-group-apps</key>
+	<true/>
+	<key>largesize</key>
+	<real>91</real>
+	<key>launchanim</key>
+	<false/>
+	<key>magnification</key>
+	<true/>
+	<key>minimize-to-application</key>
+	<true/>
+	<key>mru-spaces</key>
+	<false/>
+	<key>show-recents</key>
+	<false/>
+	<key>showAppExposeGestureEnabled</key>
+	<true/>
+	<key>showMissionControlGestureEnabled</key>
+	<true/>
+	<key>tilesize</key>
+	<real>68</real>
+	<key>wvous-br-corner</key>
+	<integer>13</integer>
+	<key>wvous-br-modifier</key>
+	<integer>0</integer>
+</dict>
+</plist>

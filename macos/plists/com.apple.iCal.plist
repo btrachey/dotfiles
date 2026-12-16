@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CalDefaultCalendar</key>
+	<string>UseLastSelectedAsDefaultCalendar</string>
+	<key>CalendarSidebarShown</key>
+	<true/>
+	<key>Show Week Numbers</key>
+	<true/>
+	<key>TimeZone support enabled</key>
+	<true/>
+	<key>enableTravelAdvisoriesForAutomaticBehavior</key>
+	<true/>
+	<key>first minute of day time range</key>
+	<integer>0</integer>
+	<key>last calendar view description</key>
+	<string>7-day</string>
+	<key>last minute of day time range</key>
+	<integer>1440</integer>
+	<key>n days of week</key>
+	<integer>7</integer>
+</dict>
+</plist>

@@ -1,0 +1,13 @@
+# section	kind	bundle-id	path	arrangement	displayas	showas  (written by macos/prefs)
+apps	file-tile	com.apple.Safari	/System/Volumes/Preboot/Cryptexes/App/System/Applications/Safari.app/
+apps	file-tile	com.apple.mail	/System/Applications/Mail.app/
+apps	file-tile	com.apple.iCal	/System/Applications/Calendar.app/
+apps	file-tile	com.apple.Music	/System/Applications/Music.app/
+apps	file-tile	com.tinyspeck.slackmacgap	/Applications/Slack.app/
+apps	file-tile	com.microsoft.teams2	/Applications/Microsoft Teams.app/
+apps	file-tile	com.github.wez.wezterm	/Applications/WezTerm.app/
+apps	file-tile	com.superlogical.rex	/Applications/Rex.app/
+apps	file-tile	com.postmanlabs.mac	/Applications/Postman.app/
+apps	file-tile	com.cisco.secureclient.gui	/Applications/Cisco/Cisco Secure Client.app/
+apps	file-tile	com.apple.systempreferences	/System/Applications/System Settings.app/
+others	directory-tile	-	$HOME/Downloads/	2	1	1

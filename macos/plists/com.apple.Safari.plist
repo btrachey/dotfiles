@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>AutoOpenSafeDownloads</key>
+	<false/>
+	<key>BlockStoragePolicy</key>
+	<integer>2</integer>
+	<key>EnableNarrowTabs</key>
+	<false/>
+	<key>ExtensionsEnabled</key>
+	<true/>
+	<key>HomePage</key>
+	<string>https://www.apple.com/startpage/</string>
+	<key>IncludeDevelopMenu</key>
+	<true/>
+	<key>PreloadTopHit</key>
+	<false/>
+	<key>PrivateBrowsingRequiresAuthentication</key>
+	<true/>
+	<key>SearchProviderShortName</key>
+	<string>DuckDuckGo</string>
+	<key>ShowBackgroundImageInFavorites</key>
+	<false/>
+	<key>ShowFavoritesUnderSmartSearchField</key>
+	<false/>
+	<key>ShowFullURLInSmartSearchField</key>
+	<true/>
+	<key>ShowOverlayStatusBar</key>
+	<true/>
+	<key>ShowSidebarInNewWindows</key>
+	<false/>
+	<key>ShowSidebarInTopSites</key>
+	<false/>
+	<key>ShowStandaloneTabBar</key>
+	<true/>
+	<key>SuppressSearchSuggestions</key>
+	<true/>
+	<key>WebKitDeveloperExtrasEnabledPreferenceKey</key>
+	<true/>
+	<key>WebKitPreferences.developerExtrasEnabled</key>
+	<true/>
+	<key>WebKitPreferences.storageBlockingPolicy</key>
+	<integer>1</integer>
+	<key>WebKitStorageBlockingPolicy</key>
+	<integer>1</integer>
+	<key>WebsiteSpecificSearchEnabled</key>
+	<false/>
+</dict>
+</plist>

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>AutoHideMenuBarOption</key>
+	<integer>3</integer>
+	<key>NSStatusItem Visible BentoBox</key>
+	<true/>
+	<key>NSStatusItem Visible Item-0</key>
+	<false/>
+	<key>NSStatusItem Visible Item-1</key>
+	<false/>
+	<key>NSStatusItem Visible Item-2</key>
+	<false/>
+	<key>NSStatusItem Visible Item-3</key>
+	<false/>
+	<key>NSStatusItem Visible Item-4</key>
+	<false/>
+	<key>NSStatusItem Visible Item-5</key>
+	<false/>
+	<key>NSStatusItem Visible Item-6</key>
+	<false/>
+	<key>NSStatusItem Visible Item-7</key>
+	<false/>
+	<key>NSStatusItem Visible Item-8</key>
+	<false/>
+	<key>NSStatusItem Visible Item-9</key>
+	<false/>
+	<key>NSStatusItem Visible Sound</key>
+	<false/>
+	<key>NSStatusItem VisibleCC Battery</key>
+	<true/>
+	<key>NSStatusItem VisibleCC BentoBox-0</key>
+	<true/>
+	<key>NSStatusItem VisibleCC Bluetooth</key>
+	<true/>
+	<key>NSStatusItem VisibleCC Clock</key>
+	<true/>
+	<key>NSStatusItem VisibleCC WiFi</key>
+	<true/>
+</dict>
+</plist>

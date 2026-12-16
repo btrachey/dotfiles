@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CategoriesEnabledByDefault</key>
+	<false/>
+	<key>IndexTrash</key>
+	<true/>
+	<key>MailDockBadge</key>
+	<integer>5</integer>
+	<key>MailShowFlags</key>
+	<true/>
+	<key>MaxImageSize</key>
+	<string>small</string>
+	<key>MessageListNextMessageDirection</key>
+	<integer>0</integer>
+	<key>NSToolbar Configuration ComposeWindow</key>
+	<dict>
+		<key>TB Default Item Identifiers</key>
+		<array>
+			<string>NSToolbarFlexibleSpaceItem</string>
+			<string>changeReplyMode:</string>
+			<string>toggleComposeFormatInspectorBar:</string>
+			<string>insertEmoji:</string>
+			<string>NSToolbarWritingToolsItem</string>
+			<string>EXTENSIONS_TOOLBAR_ITEMS</string>
+			<string>header_fields</string>
+			<string>insertAttachment:</string>
+			<string>sendLater:</string>
+			<string>NSToolbarFlexibleSpaceItem</string>
+			<string>send:</string>
+		</array>
+		<key>TB Display Mode</key>
+		<integer>2</integer>
+		<key>TB Icon Size Mode</key>
+		<integer>1</integer>
+		<key>TB Is Shown</key>
+		<true/>
+		<key>TB Item Identifiers</key>
+		<array>
+			<string>NSToolbarFlexibleSpaceItem</string>
+			<string>changeReplyMode:</string>
+			<string>toggleComposeFormatInspectorBar:</string>
+			<string>insertEmoji:</string>
+			<string>NSToolbarWritingToolsItem</string>
+			<string>header_fields</string>
+			<string>insertAttachment:</string>
+			<string>sendLater:</string>
+			<string>NSToolbarFlexibleSpaceItem</string>
+			<string>send:</string>
+		</array>
+		<key>TB Size Mode</key>
+		<integer>1</integer>
+	</dict>
+	<key>NSToolbar Configuration ComposeWindow_NewMessage</key>
+	<dict>
+		<key>TB Display Mode</key>
+		<integer>2</integer>
+	</dict>
+	<key>NSToolbar Configuration ComposeWindow_ReplyOrForward</key>
+	<dict>
+		<key>TB Display Mode</key>
+		<integer>2</integer>
+	</dict>
+	<key>NSToolbar Configuration MainWindow</key>
+	<dict>
+		<key>TB Default Item Identifiers</key>
+		<array>
+			<string>NSToolbarFlexibleSpaceItem</string>
+			<string>NSToolbarToggleSidebarItem</string>
+			<string>NSToolbarSidebarTrackingSeparatorItemIdentifier</string>
+			<string>navigation_forward_back</string>
+			<string>toggleMessageListFilter:</string>
+			<string>messageListViewOptionsFromToolbar:</string>
+			<string>SeparatorToolbarItem</string>
+			<string>showComposeWindow:</string>
+			<string>NSToolbarFlexibleSpaceItem</string>
+			<string>reply_replyAll_forward</string>
+			<string>archive_delete_junk</string>
+			<string>moveMessagesFromToolbar:</string>
+			<string>FlaggedStatus</string>
+			<string>NSToolbarFlexibleSpaceItem</string>
+			<string>Search</string>
+			<string>Campo</string>
+		</array>
+		<key>TB Display Mode</key>
+		<integer>2</integer>
+		<key>TB Icon Size Mode</key>
+		<integer>1</integer>
+		<key>TB Is Shown</key>
+		<true/>
+		<key>TB Item Identifiers</key>
+		<array>
+			<string>NSToolbarFlexibleSpaceItem</string>
+			<string>NSToolbarToggleSidebarItem</string>
+			<string>NSToolbarSidebarTrackingSeparatorItemIdentifier</string>
+			<string>toggleMessageListFilter:</string>
+			<string>messageListViewOptionsFromToolbar:</string>
+			<string>SeparatorToolbarItem</string>
+			<string>showComposeWindow:</string>
+			<string>checkNewMail:</string>
+			<string>NSToolbarFlexibleSpaceItem</string>
+			<string>reply_replyAll_forward</string>
+			<string>archive_delete_junk</string>
+			<string>moveMessagesFromToolbar:</string>
+			<string>FlaggedStatus</string>
+			<string>NSToolbarFlexibleSpaceItem</string>
+			<string>Search</string>
+		</array>
+		<key>TB Size Mode</key>
+		<integer>1</integer>
+	</dict>
+	<key>NSToolbar Configuration SingleMessageViewer</key>
+	<dict>
+		<key>TB Display Mode</key>
+		<integer>2</integer>
+		<key>TB Icon Size Mode</key>
+		<integer>1</integer>
+		<key>TB Is Shown</key>
+		<true/>
+		<key>TB Size Mode</key>
+		<integer>1</integer>
+	</dict>
+	<key>PollTime</key>
+	<integer>-1</integer>
+	<key>ShowBccHeader</key>
+	<integer>1</integer>
+	<key>ShowCcHeader</key>
+	<true/>
+	<key>ShowComposeFormatInspectorBar</key>
+	<true/>
+	<key>ShowPriorityControl</key>
+	<true/>
+	<key>ShowReplyToHeader</key>
+	<false/>
+	<key>SpellCheckingBehavior</key>
+	<string>InlineSpellCheckingEnabled</string>
+	<key>ThreadingDefault</key>
+	<false/>
+</dict>
+</plist>

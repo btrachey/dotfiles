@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>TransitionsEnabled</key>
+	<false/>
+	<key>losslessEnabled</key>
+	<true/>
+	<key>lyricsOptions</key>
+	<string>0,1</string>
+	<key>showStoreInSidebar</key>
+	<integer>2</integer>
+	<key>userWantsPlaybackNotifications</key>
+	<false/>
+</dict>
+</plist>
