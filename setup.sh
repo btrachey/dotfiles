@@ -25,8 +25,8 @@ mkdir -p "$rex_plugins"
 [[ -d $rex_plugins/rex-replay/.git ]] || git clone https://github.com/btrachey/rex-replay "$rex_plugins/rex-replay"
 # setup symlinks from other script
 zsh "$INSTALL_DIR/symlinks.sh"
-# set osx preferences
-zsh "$INSTALL_DIR/osx-prefs.sh"
+# apply macOS preferences captured from my other Macs (see macos/README.md)
+zsh "$INSTALL_DIR/macos/prefs" apply
 # install terminfo for `wezterm`
 zsh "$INSTALL_DIR/wezterm-terminfo.sh"
 # install scala tooling with Coursier; `cs` should have been installed by homebrew
