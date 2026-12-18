@@ -11,4 +11,3 @@ config/homebrew/trust.json.lock
 config/lazyjira/jql_history
 config/slk/**
 *.jwt
-config/gh/hosts.yml
